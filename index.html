@@ -1,57 +1,725 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Визуализатор распределенной системы Worker</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OSCA · Process Tree Simulator</title>
 <style>
-:root{color-scheme:dark;--bg:#0b1020;--panel:#121a2d;--line:#293650;--muted:#91a1bb;--text:#e7eefb;--accent:#70a5ff;--green:#49c99a;--red:#ff6b78;--yellow:#f3c969}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#172643 0,#0b1020 55%);color:var(--text);font:14px/1.45 Inter,ui-sans-serif,system-ui,Segoe UI,sans-serif}header{padding:20px 24px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:20px}h1{font-size:20px;margin:0 0 4px}header p{margin:0;color:var(--muted)}.layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;padding:16px;max-width:1600px;margin:auto}.panel{background:#111a2cdd;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 10px 30px #0003}.panel h2{font-size:14px;margin:0;padding:12px 15px;border-bottom:1px solid var(--line);letter-spacing:.02em}.toolbar{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);align-items:center}.toolbar input,.toolbar select,.console input{background:#0b1324;border:1px solid #33435f;color:var(--text);border-radius:7px;padding:8px;min-width:0}.toolbar input{width:90px}button{border:1px solid #3b5278;background:#1b2c49;color:#e8f0ff;border-radius:8px;padding:8px 11px;cursor:pointer;font-weight:600}button:hover{background:#27416b}button.primary{background:#27569d;border-color:#477fc9}button.danger{background:#542833;border-color:#87404a}button:disabled{opacity:.4;cursor:not-allowed}.stage{height:510px;position:relative;overflow:hidden;background-image:linear-gradient(#24324a33 1px,transparent 1px),linear-gradient(90deg,#24324a33 1px,transparent 1px);background-size:28px 28px}svg{width:100%;height:100%;display:block}.edge{stroke:#536782;stroke-width:2.3;fill:none}.edge.dead{stroke:#a44855;stroke-dasharray:5 6}.node{cursor:pointer}.node rect{fill:#1c2a42;stroke:#6480a6;stroke-width:1.8;rx:12}.node.dead rect{fill:#39202c;stroke:var(--red);stroke-dasharray:5 4}.node.selected rect{stroke:#9bc1ff;stroke-width:3;filter:drop-shadow(0 0 7px #5998ff88)}.node text{fill:#eef4ff;text-anchor:middle;font-size:13px;font-weight:700}.node .sub{fill:#9fb0c8;font-size:10px;font-weight:500}.node.dead .sub{fill:#ff9aa4}.legend{display:flex;gap:15px;padding:9px 14px;color:var(--muted);font-size:12px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:var(--green)}.dot.dead{background:var(--red)}.right{display:flex;flex-direction:column;gap:16px}.content{padding:13px 15px}.muted{color:var(--muted)}.kv{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:10px 0}.kv div{background:#0b1324;padding:8px;border-radius:7px}.kv small{display:block;color:var(--muted)}.kv strong{font-variant-numeric:tabular-nums}.log{height:210px;overflow:auto;padding:10px 12px;font:12px/1.6 ui-monospace,Consolas,monospace;color:#b7c8e1}.log .ok{color:var(--green)}.log .err{color:#ff8994}.log .info{color:#8db8ff}.console{display:flex;gap:7px;padding:11px;border-top:1px solid var(--line)}.console input{flex:1}.hint{font-size:12px;color:var(--muted);padding:0 12px 12px}.request{padding:10px 12px;border-bottom:1px solid #283650;font-size:12px}.request:last-child{border:0}.request b{color:#bbd2ff}.request .path{color:var(--muted);font-family:monospace}.foot{padding:0 18px 18px;color:var(--muted);font-size:12px;max-width:1600px;margin:auto}.controls{display:flex;gap:8px;flex-wrap:wrap}.pill{border:1px solid #344760;border-radius:99px;padding:4px 9px;font-size:11px;color:var(--muted)}@media(max-width:900px){.layout{grid-template-columns:1fr}.right{display:grid;grid-template-columns:1fr 1fr}.stage{height:430px}}@media(max-width:600px){header{align-items:flex-start;flex-direction:column}.right{display:flex}.stage{height:360px}}
+:root{color-scheme:dark;--bg:#0b1020;--panel:#111a2d;--panel2:#0e1729;--line:#24324a;--muted:#8998b3;--text:#e8eef9;--accent:#65d7c2;--blue:#77a9ff;--amber:#f1bd69;--red:#f17883;--green:#69d5a3}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 15% -10%,#192a43 0,transparent 38%),var(--bg);color:var(--text);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input{font:inherit}
+button{cursor:pointer}
+.app{max-width:1600px;margin:auto;padding:24px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:14px}
+.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#65d7c2,#418dd9);display:grid;place-items:center;color:#071420;font-weight:900;font-size:16px;box-shadow:0 8px 24px #4caeaa30}
+.eyebrow{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:800}
+h1{font-size:21px;line-height:1.2;margin:3px 0 0;letter-spacing:-.025em}
+.header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.pill{border:1px solid var(--line);border-radius:999px;padding:6px 10px;color:var(--muted);font-size:11px;display:inline-flex;align-items:center;gap:7px;background:#111a2d99}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px #69d5a355}
+.warning{padding:11px 14px;border-radius:12px;border:1px solid #68502b;background:#2b2114;color:#e9c78c;margin-bottom:18px;font-size:12px}
+.warning strong{color:#ffe0a9}
+.workspace{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(330px,.82fr);gap:18px;align-items:start}
+.panel{background:linear-gradient(180deg,#121c30,#101829);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 40px #00000020;overflow:hidden}
+.panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:17px 18px 13px;border-bottom:1px solid #26334a}
+.panel-head h2{font-size:14px;margin:0 0 3px;letter-spacing:.01em}
+.sub{color:var(--muted);font-size:11px}
+.metrics{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.metric{background:#0b1425;border:1px solid #25324a;border-radius:9px;padding:6px 9px;min-width:64px;text-align:center}
+.metric b{font-size:15px;display:block;font-variant-numeric:tabular-nums}
+.metric span{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.legend{display:flex;gap:14px;padding:10px 18px;color:var(--muted);font-size:10px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.tree-viewport{height:475px;overflow:auto;background-color:#0b1424;background-image:radial-gradient(#263953 1px,transparent 1px);background-size:22px 22px;position:relative}
+#treeSvg{display:block;min-width:100%;height:100%}
+.empty-state{height:100%;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;color:var(--muted)}
+.empty-icon{width:58px;height:58px;border:1px solid #2b3a54;border-radius:18px;display:grid;place-items:center;font-size:25px;color:var(--accent);margin-bottom:14px;background:#122039}
+.empty-state b{color:var(--text);font-size:14px;margin-bottom:5px}
+.edge{fill:none;stroke:#364a66;stroke-width:2.2}
+.edge.active{stroke:var(--accent);stroke-width:3.5;filter:drop-shadow(0 0 5px #65d7c288)}
+.edge-label{fill:#60728f;font-size:9px;letter-spacing:.1em}
+.node{cursor:pointer;outline:none}
+.node rect{fill:#14243b;stroke:#49627f;stroke-width:1.7;rx:12;transition:stroke .15s,fill .15s}
+.node .node-id{font-weight:800;font-size:17px;fill:#eef5ff}
+.node .node-pid{font-size:9px;fill:#8ea2be}
+.node .node-state{font-size:8px;fill:#7c91ae;letter-spacing:.08em}
+.node.selected rect{stroke:var(--accent);stroke-width:2.7;fill:#173044;filter:drop-shadow(0 0 8px #65d7c244)}
+.node.focus rect{stroke:var(--amber);stroke-width:2.8}
+.node.orphan rect{stroke:#bd8d54;stroke-dasharray:4 3;opacity:.6}
+.node .indicator{fill:var(--green)}
+.node.orphan rect{stroke:#bd8d54;stroke-dasharray:4 3;opacity:.76}.node.dead rect{stroke:#bd6370;stroke-dasharray:4 3;opacity:.82}.orphan-edge{stroke:#886b45;stroke-dasharray:5 5;opacity:.8}
+.node:hover rect{stroke:#89dccc}
+.controller rect{fill:#182b43;stroke:#50708c;stroke-width:1.2;rx:9}
+.controller text{fill:#c2d2e8;font-size:10px;font-weight:700}
+.packet{fill:var(--amber);stroke:#fff2d4;stroke-width:2;filter:drop-shadow(0 0 7px #f1bd69)}
+.tree-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 17px;border-top:1px solid #26334a;background:#0e1728}
+.current-step{min-width:0}
+.current-step b{display:block;font-size:11px;margin-bottom:2px}
+.current-step span{color:var(--muted);font-size:10px}
+.controls{display:flex;gap:7px;align-items:center;flex-shrink:0}
+.btn{border:1px solid #33445e;background:#17243a;color:#dce7f5;padding:8px 11px;border-radius:9px;font-size:11px;font-weight:700;transition:.15s}
+.btn:hover:not(:disabled){border-color:#6b9dba;background:#1c3048}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.primary{background:#1d4a4b;border-color:#327d78;color:#a8f0df}
+.btn.danger{background:#3b202b;border-color:#85424e;color:#ffb9bf}
+.btn.small{padding:6px 9px;font-size:10px}
+.right-col{display:grid;gap:14px}
+.pad{padding:15px 16px}
+.section-label{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-bottom:11px}
+.selected-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.selected-title strong{font-size:17px}
+.state{font-size:9px;border:1px solid #2d6957;background:#122d2b;color:#8be0bd;border-radius:99px;padding:4px 8px;text-transform:uppercase;letter-spacing:.08em}
+.state.dead{border-color:#7c3b46;background:#321b25;color:#ff9fa9}
+.state.orphaned{border-color:#76572d;background:#302515;color:#edc47f}
+.state.stopped{border-color:#45536a;background:#1c2738;color:#aab8cd}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.detail{padding:9px 10px;background:#0c1525;border:1px solid #22314a;border-radius:9px;min-width:0}
+.detail span{display:block;color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px}
+.detail b{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.actions{display:flex;gap:7px;margin-top:12px}
+.actions .btn{flex:1}
+.empty-detail{color:var(--muted);font-size:11px;padding:4px 0 10px}
+.dict{margin-top:12px;border-top:1px solid #27354b;padding-top:10px}
+.dict-row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;color:#b4c3d8;font-size:11px;border-bottom:1px solid #1e2a40}
+.dict-row b{color:#a8f0df;font-variant-numeric:tabular-nums}
+.command-form{display:flex;gap:7px}
+.command-form input{min-width:0;flex:1;background:#091323;border:1px solid #32445f;border-radius:9px;padding:10px 11px;color:#f2f6ff;outline:none;font:12px ui-monospace,SFMono-Regular,Consolas,monospace}
+.command-form input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #65d7c21a}
+.command-form button{white-space:nowrap}
+.examples{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chip{border:1px solid #2b3a52;background:#111e32;color:#a8b8cf;padding:5px 7px;border-radius:7px;font:10px ui-monospace,monospace;cursor:pointer}
+.chip:hover{border-color:#5b8a8c;color:#d4f5ec}
+.helper{color:#8293ad;font-size:10px;margin-top:9px}
+.event-list{display:grid;gap:7px;max-height:212px;overflow:auto}
+.event{display:flex;gap:9px;align-items:flex-start;padding:8px 9px;border-radius:9px;background:#0d1728;border:1px solid #1e2d44;font-size:10px;color:#aebed3}
+.event .num{color:#7187a5;font-variant-numeric:tabular-nums}
+.event.active{border-color:#397f78;background:#12272d;color:#d1eee8}
+.event.active .num{color:var(--accent)}
+.event-text{flex:1;line-height:1.4}
+.event-kind{font-size:8px;color:#7f94af;text-transform:uppercase;letter-spacing:.1em;margin-bottom:2px}
+.process-panel{margin-top:18px}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:720px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid #202e44;font-size:11px}
+th{color:#8193ad;font-size:9px;text-transform:uppercase;letter-spacing:.1em;font-weight:800;background:#0f192b}
+td{color:#c5d2e4}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:#18263b}
+tbody tr.active-row{background:#162b36}
+td.mono{font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.status-text{display:inline-flex;align-items:center;gap:6px}
+.status-text:before{content:"";width:6px;height:6px;border-radius:50%;background:#6bd5a3}
+.status-text.dead:before{background:var(--red)}
+.status-text.orphaned:before{background:var(--amber)}
+.status-text.stopped:before{background:#71819a}
+.table-empty{text-align:center;color:var(--muted);padding:24px}
+.footer-note{display:flex;justify-content:space-between;gap:12px;color:#71839d;font-size:10px;padding:17px 2px 3px}
+@media(max-width:1050px){.workspace{grid-template-columns:1fr}.right-col{grid-template-columns:1fr 1fr}.right-col .events-panel{grid-column:1/-1}}
+@media(max-width:700px){.app{padding:13px}.topbar{align-items:flex-start;flex-direction:column}.header-right{justify-content:flex-start}.right-col{grid-template-columns:1fr}.right-col .events-panel{grid-column:auto}.tree-viewport{height:380px}.tree-footer{align-items:flex-start;flex-direction:column}.controls{width:100%;justify-content:flex-end}.panel-head{flex-direction:column}.metrics{justify-content:flex-start}}
 </style>
 </head>
 <body>
-<header><div><h1>Визуализатор распределенной системы Worker</h1><p>ЛР № 6–8 · вариант 41 · логическое бинарное дерево · ZeroMQ / IPC</p></div><span class="pill">Интерактивная симуляция · без запуска процессов ОС</span></header>
-<main class="layout">
-<section class="panel"><h2>Топология вычислительных узлов</h2><div class="toolbar">
-<input id="newId" type="number" placeholder="ID узла" value="6"><button class="primary" id="create">+ Создать узел</button><button id="remove">Удалить выбранный</button><button class="danger" id="kill">SIGKILL выбранному</button><button id="recover">Сбросить модель</button>
-<span style="flex:1"></span><button id="auto">Автовоспроизведение</button><button id="step">Следующий шаг</button>
-</div><div class="stage"><svg id="tree" viewBox="0 0 900 510" role="img" aria-label="Дерево Worker"></svg></div><div class="legend"><span><i class="dot"></i>Работает</span><span><i class="dot dead"></i>Завершен / недоступен</span><span>Выберите узел для инспекции</span></div></section>
-<aside class="right">
-<section class="panel"><h2>Инспектор узла</h2><div class="content" id="inspector"><span class="muted">Выберите узел на схеме.</span></div></section>
-<section class="panel"><h2>Командная строка</h2><div class="console"><input id="command" placeholder="ping 3 / exec 2 key value"><button class="primary" id="run">Выполнить</button></div><div class="hint">Поддерживаются create id, remove id, ping id, exec id key [value], kill id.</div><div class="log" id="log" aria-live="polite"></div></section>
-<section class="panel" style="grid-column:1/-1"><h2>Маршрутизация и незавершенные запросы</h2><div id="requests"><div class="content muted">Активных запросов нет.</div></div></section>
-</aside>
-</main>
-<div class="foot">Модель иллюстрирует логику маршрутизации, локальные словари, изменение соединений Reparent/Ack и последствия отказа. PID и IPC-endpoint условные; это не эмулятор ZeroMQ и не создает реальные процессы.</div>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">OS</div>
+      <div><div class="eyebrow">ОСиАК · лабораторные работы 6–8</div><h1>Process Tree Simulator</h1></div>
+    </div>
+    <div class="header-right">
+      <span class="pill"><i class="dot"></i> Контроллер работает</span>
+      <span class="pill">Вариант 41 · топология 4</span>
+      <span class="pill">ZeroMQ · ROUTER / DEALER</span>
+    </div>
+  </header>
+
+  <div class="warning"><strong>Режим симуляции.</strong> PID, IPC-endpoint и системные события здесь демонстрационные: браузер не запускает реальные процессы C++ и не открывает ZeroMQ-сокеты. Алгоритмы дерева, маршруты и последствия отказов воспроизводятся по реализации проекта.</div>
+
+  <main class="workspace">
+    <section class="panel">
+      <div class="panel-head">
+        <div><h2>Топология вычислительных узлов</h2><div class="sub">Нажмите на узел, чтобы посмотреть PID, endpoint и локальный словарь</div></div>
+        <button class="btn small" id="demoBtn">Загрузить пример</button>
+        <div class="metrics">
+          <div class="metric"><b id="metricNodes">0</b><span>в дереве</span></div>
+          <div class="metric"><b id="metricAlive">0</b><span>процессов</span></div>
+          <div class="metric"><b id="metricOrphans">0</b><span>осиротели</span></div>
+        </div>
+      </div>
+      <div class="legend">
+        <span><i style="background:#69d5a3"></i> доступен</span>
+        <span><i style="background:#f1bd69"></i> недоступное поддерево</span>
+        <span><i style="background:#f17883"></i> процесс завершен</span>
+        <span><i style="background:#65d7c2"></i> выбранный узел</span>
+      </div>
+      <div class="tree-viewport" id="treeViewport">
+        <svg id="treeSvg" role="img" aria-label="Интерактивное бинарное дерево процессов"></svg>
+      </div>
+      <div class="tree-footer">
+        <div class="current-step"><b id="stepTitle">Ожидание команды</b><span id="stepDescription">Добавьте узел или загрузите демонстрационную структуру.</span></div>
+        <div class="controls">
+          <button class="btn small" id="prevBtn" disabled>← Назад</button>
+          <button class="btn small primary" id="nextBtn" disabled>Шаг →</button>
+          <button class="btn small" id="playBtn" disabled>▶ Авто</button>
+          <button class="btn small" id="resetBtn">Сброс</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="right-col">
+      <section class="panel">
+        <div class="pad">
+          <div class="section-label">Инспектор узла</div>
+          <div id="inspector"><div class="empty-detail">Выберите узел на схеме или в таблице процессов.</div></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="pad">
+          <div class="section-label">Командная строка контроллера</div>
+          <form class="command-form" id="commandForm">
+            <input id="commandInput" autocomplete="off" spellcheck="false" placeholder="create 10" aria-label="Команда">
+            <button class="btn primary" type="submit">Выполнить</button>
+          </form>
+          <div class="examples">
+            <button class="chip" data-command="create 10">create 10</button>
+            <button class="chip" data-command="remove 10">remove 10</button>
+            <button class="chip" data-command="ping 10">ping 10</button>
+            <button class="chip" data-command="exec 10 key 42">exec 10 key 42</button>
+            <button class="chip" data-command="exec 10 key">exec 10 key</button>
+          </div>
+          <div class="helper">Формат: <b>create id</b> · <b>remove id</b> · <b>ping id</b> · <b>exec id key [value]</b></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="pad">
+          <div class="section-label">Аварийные сценарии</div>
+          <div class="sub" style="margin:-4px 0 11px">Выберите работающий узел и отправьте ему SIGKILL напрямую от контроллера.</div>
+          <button class="btn danger" id="killSelected" style="width:100%" disabled>✕ SIGKILL выбранного процесса</button>
+          <div class="helper">Потомки не завершаются автоматически: они остаются процессами ОС, но теряют маршрут к контроллеру.</div>
+        </div>
+      </section>
+
+      <section class="panel events-panel">
+        <div class="pad">
+          <div class="section-label">Ход операции</div>
+          <div class="event-list" id="eventList"><div class="empty-detail">Здесь появятся шаги доставки запроса, ответов и изменения топологии.</div></div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <section class="panel process-panel">
+    <div class="panel-head">
+      <div><h2>Процессы операционной системы</h2><div class="sub">Логический ID не равен PID. Осиротевшие Worker еще существуют, но исключены из дерева контроллера.</div></div>
+      <div class="sub" id="processSummary">Нет созданных Worker</div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Логический ID</th><th>PID (симуляция)</th><th>Состояние процесса</th><th>IPC endpoint</th><th>Ключей в словаре</th></tr></thead>
+        <tbody id="processRows"><tr><td colspan="5" class="table-empty">Вычислительные процессы еще не созданы.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+  <div class="footer-note"><span>Модель алгоритмов из src/tree.cpp, src/controller.cpp и src/worker.cpp</span><span>Локальная статическая страница · без внешних зависимостей</span></div>
+</div>
+
 <script>
-(()=>{
-'use strict';
-const $=id=>document.getElementById(id);let nodes=new Map(),selected=1,seq=1,pending=[],timer=null,auto=false;
-function node(id,parent=null){return{id,parent,left:null,right:null,alive:true,dict:{},pid:10000+id,endpoint:`ipc:///tmp/demo/w${id}.sock`,orphan:false}}
-function reset(){nodes.clear();[1,2,3,4,5].forEach(id=>nodes.set(id,node(id)));nodes.get(1).left=2;nodes.get(1).right=3;nodes.get(2).left=4;nodes.get(3).right=5;selected=1;seq=1;pending=[];log('Модель сброшена: создано дерево из пяти Worker.','info');render()}
-function root(){return nodes.get(1)}function children(n){return [n.left,n.right].filter(x=>x!==null).map(id=>nodes.get(id)).filter(Boolean)}
-function subtreeSize(id){if(id===null||!nodes.has(id))return 0;let n=nodes.get(id);return 1+subtreeSize(n.left)+subtreeSize(n.right)}
-function insertionParent(){let n=root();if(!n)return null;while(n){let l=subtreeSize(n.left),r=subtreeSize(n.right),next=l<=r?n.left:n.right;if(next===null)return n; n=nodes.get(next);if(!n)return null}return null}
-function route(id){let out=[];function dfs(cur){if(cur===null||!nodes.has(cur))return false;out.push(cur);if(cur===id)return true;let n=nodes.get(cur);if(dfs(n.left)||dfs(n.right))return true;out.pop();return false}return dfs(1)?out:[]}
-function log(msg,type=''){let el=document.createElement('div');el.className=type;el.textContent=`[${new Date().toLocaleTimeString()}] ${msg}`;$('log').prepend(el)}
-function create(id){if(!Number.isInteger(id)||id<0||nodes.has(id)){log(`Создание ${id}: некорректный или уже существующий ID.`,'err');return}let p=insertionParent();if(!p){log('Невозможно определить родителя: дерево недоступно.','err');return}let side=p.left===null?'left':p.right===null?'right':null;if(!side){log('Ошибка выбора позиции вставки.','err');return}let n=node(id,p.id);nodes.set(id,n);p[side]=id;log(`Worker ${id} создан; родитель ${p.id}, позиция ${side}. PID=${n.pid}.`,'ok');selected=id;render()}
-function detach(id){for(let n of nodes.values()){if(n.left===id)n.left=null;if(n.right===id)n.right=null}}
-function remove(id){let n=nodes.get(id);if(!n||!n.alive){log(`remove ${id}: узел не найден или недоступен.`,'err');return}let all=Array.from(nodes.values()).filter(x=>x.alive);if(all.length===1){nodes.delete(id);log(`Worker ${id} остановлен; дерево пусто.`,'ok');selected=null;render();return}
-// Pick a leaf by walking from root through the larger subtree, tie -> right.
-let cur=root();while(cur){let kids=children(cur);if(!kids.length)break;let l=subtreeSize(cur.left),r=subtreeSize(cur.right);let next=r>=l?cur.right:cur.left;if(next===null)next=cur.left??cur.right;cur=nodes.get(next)}
-if(!cur){log('Не удалось выбрать замещающий лист.','err');return}let leaf=cur,par=nodes.get(n.parent);let oldParent=leaf.parent;detach(leaf.id);if(leaf.id!==id){leaf.left=n.left;leaf.right=n.right;leaf.parent=n.parent;if(par){if(par.left===id)par.left=leaf.id;if(par.right===id)par.right=leaf.id}for(let cid of [leaf.left,leaf.right])if(cid!==null&&nodes.has(cid))nodes.get(cid).parent=leaf.id;log(`Reparent/Ack: Worker ${leaf.id} перенастроен; Worker ${id} остановлен.`,'ok')}else log(`Worker ${id} (лист) остановлен.`,'ok');nodes.delete(id);selected=leaf.id;render()}
-function kill(id){let n=nodes.get(id);if(!n||!n.alive){log(`SIGKILL ${id}: узел не найден или уже завершен.`,'err');return}n.alive=false;let affected=[];function mark(x){if(x===null||!nodes.has(x))return;let v=nodes.get(x);if(v.alive){v.alive=false;affected.push(x)}mark(v.left);mark(v.right)}mark(n.left);mark(n.right);n.orphan=false;log(`SIGKILL: Worker ${id} завершен. Недоступное поддерево: ${[id,...affected].join(', ')}.`,'err');render()}
-function ping(id){let path=route(id),ok=path.length>0&&path.every(x=>nodes.get(x)?.alive);request('Ping',id,path,()=>log(`ping ${id} → ${ok?'Ok: 1':'Ok: 0 (недоступен)'}`,ok?'ok':'err'))}
-function execCmd(id,key,value){let path=route(id),ok=path.length>0&&path.every(x=>nodes.get(x)?.alive);request(value===undefined?'Get':'Set',id,path,()=>{if(!ok){log(`exec ${id}: узел недоступен.`,'err');return}let n=nodes.get(id);if(value===undefined){if(Object.hasOwn(n.dict,key))log(`exec ${id} ${key} → ${n.dict[key]}`,'ok');else log(`exec ${id} ${key} → KeyNotFound`,'err')}else{n.dict[key]=Number(value);log(`exec ${id} ${key} ${value} → записано в локальный словарь Worker ${id}`,'ok')}})}
-function request(type,id,path,done){let rid=seq++,r={rid,type,id,path:path.slice(),pos:0,done};pending.push(r);renderRequests();log(`Отправлен ${type} request_id=${rid}, маршрут ${path.length?path.join(' → '):'не найден'}.`,'info');if(auto)tick();else{setTimeout(()=>{let idx=pending.findIndex(x=>x.rid===rid);if(idx>=0){pending.splice(idx,1);done();renderRequests()}},Math.max(250,path.length*250))}}
-function tick(){if(!pending.length)return;let r=pending[0];r.pos=Math.min(r.pos+1,r.path.length);renderRequests();if(r.pos>=r.path.length){pending.shift();r.done();renderRequests()}else setTimeout(tick,550)}
-function renderRequests(){$('requests').innerHTML=pending.length?pending.map(r=>`<div class="request"><b>#${r.rid} ${r.type} → Worker ${r.id}</b><div class="path">${r.path.map((x,i)=>i<r.pos?`<span style="color:var(--green)">${x}</span>`:x).join(' → ')||'маршрут не найден'}</div><div class="muted">Шаг ${r.pos}/${r.path.length}</div></div>`).join(''):'<div class="content muted">Активных запросов нет.</div>'}
-function layout(){let pos=new Map(),levels=[];function visit(id,d,index,width){if(id===null||!nodes.has(id))return;let x=450+(index-(Math.pow(2,d)-1)/2)*width;pos.set(id,{x,y:65+d*112});let n=nodes.get(id);visit(n.left,d+1,index*2,width/2);visit(n.right,d+1,index*2+1,width/2)}visit(1,0,0,220);let detached=[...nodes.values()].filter(n=>!pos.has(n.id));detached.forEach((n,i)=>pos.set(n.id,{x:120+(i%5)*150,y:445}));return pos}
-function render(){let svg=$('tree');svg.innerHTML='';let pos=layout();const ns='http://www.w3.org/2000/svg';function el(tag,attrs,parent=svg){let e=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));parent.append(e);return e}for(let n of nodes.values()){let a=pos.get(n.id);for(let c of [n.left,n.right])if(c!==null&&nodes.has(c)){let b=pos.get(c);el('path',{d:`M ${a.x} ${a.y+28} C ${a.x} ${a.y+65}, ${b.x} ${b.y-65}, ${b.x} ${b.y-28}`,class:`edge ${!n.alive||!nodes.get(c).alive?'dead':''}`})}}
-for(let n of nodes.values()){let p=pos.get(n.id),g=el('g',{class:`node ${n.alive?'':'dead'} ${selected===n.id?'selected':''}`,transform:`translate(${p.x-48},${p.y-25})`});g.addEventListener('click',()=>{selected=n.id;render()});el('rect',{width:96,height:58},g);let t=el('text',{x:48,y:20},g);t.textContent=`Worker ${n.id}`;let s=el('text',{x:48,y:39,class:'sub'},g);s.textContent=n.alive?`PID ${n.pid}`:'SIGKILL · offline'}
-let ins=$('inspector'),n=nodes.get(selected);if(!n){ins.innerHTML='<span class="muted">Узел не выбран.</span>';return}let p=route(n.id);ins.innerHTML=`<div><strong>Worker ${n.id}</strong> <span class="pill">${n.alive?'RUNNING':'OFFLINE'}</span></div><div class="kv"><div><small>PID (условный)</small><strong>${n.pid}</strong></div><div><small>Родитель</small><strong>${n.parent??'—'}</strong></div><div><small>Левый потомок</small><strong>${n.left??'—'}</strong></div><div><small>Правый потомок</small><strong>${n.right??'—'}</strong></div></div><small class="muted">Endpoint</small><div style="font:11px monospace;overflow-wrap:anywhere">${n.endpoint}</div><p class="muted">Маршрут: ${p.length?p.join(' → '):'нет доступного маршрута'}</p><strong>Локальный словарь</strong><div>${Object.keys(n.dict).length?Object.entries(n.dict).map(([k,v])=>`<div class="request">${escapeHtml(k)} = <b>${v}</b></div>`).join(''):'<p class="muted">Пусто</p>'}</div>`;renderRequests()}
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function runCommand(str){let a=str.trim().split(/\s+/);if(!a[0])return;let id=Number(a[1]);switch(a[0]){case'create':create(id);break;case'remove':remove(id);break;case'kill':kill(id);break;case'ping':ping(id);break;case'exec':if(a.length===3)execCmd(id,a[2]);else if(a.length===4&&Number.isFinite(Number(a[3])))execCmd(id,a[2],a[3]);else log('Формат: exec id key [value]','err');break;default:log('Неизвестная команда.','err')}}
-$('create').onclick=()=>create(Number($('newId').value));$('remove').onclick=()=>selected!==null&&remove(selected);$('kill').onclick=()=>selected!==null&&kill(selected);$('recover').onclick=reset;$('run').onclick=()=>{let c=$('command').value;$('command').value='';runCommand(c)};$('command').addEventListener('keydown',e=>{if(e.key==='Enter')$('run').click()});$('step').onclick=()=>tick();$('auto').onclick=()=>{auto=!auto;$('auto').textContent=auto?'Остановить авто':'Автовоспроизведение';if(auto)tick()};reset();
+(function(){
+"use strict";
+const $ = id => document.getElementById(id);
+const clone = value => JSON.parse(JSON.stringify(value));
+const stateNames = {running:"Работает",orphaned:"Осиротел",dead:"Завершен",stopped:"Остановлен"};
+let model = freshModel();
+let selectedId = null;
+let frames = [];
+let cursor = 0;
+let timer = null;
+let playing = false;
+let speed = 850;
+
+function freshModel(){ return {root:null,orphans:[],processes:{},unavailable:[],nextPid:5100,nextEndpoint:1}; }
+function size(node){ return node ? 1 + size(node.left) + size(node.right) : 0; }
+function find(node,id){ if(!node)return null; if(node.id===id)return node; return find(node.left,id)||find(node.right,id); }
+function route(node,id,path){
+  if(!node)return null;
+  const next=path.concat(node.id);
+  if(node.id===id)return next;
+  return route(node.left,id,next)||route(node.right,id,next);
+}
+function insertionParent(root, onDecision){
+  let node=root;
+  while(node){
+    const left=size(node.left), right=size(node.right);
+    const side=left<=right?"left":"right";
+    if(onDecision)onDecision(node.id,left,right,side,!node[side]);
+    if(!node[side])return {parent:node,side:side};
+    node=node[side];
+  }
+  return {parent:null,side:null};
+}
+function replacement(root,onDecision){
+  let node=root;
+  while(node && (node.left||node.right)){
+    const left=size(node.left),right=size(node.right);
+    const side=left>right?"left":"right";
+    if(onDecision)onDecision(node.id,left,right,side);
+    node=node[side];
+  }
+  return node;
+}
+function findOwner(root,id,parent,side){
+  if(!root)return null;
+  if(root.id===id)return {parent:parent,side:side,node:root};
+  return findOwner(root.left,id,root,"left")||findOwner(root.right,id,root,"right");
+}
+function detach(rootHolder,id){
+  const owner=findOwner(rootHolder.root,id,null,null);
+  if(!owner)return null;
+  if(owner.parent)owner.parent[owner.side]=null;
+  else rootHolder.root=null;
+  return owner.node;
+}
+function insertNode(work,id){
+  const place=insertionParent(work.root);
+  const proc=work.processes[String(id)];
+  const node={id:id,pid:proc.pid,endpoint:proc.endpoint,left:null,right:null};
+  if(!place.parent)work.root=node;
+  else place.parent[place.side]=node;
+  return place;
+}
+function connectedIds(node,out){
+  out=out||[];
+  if(!node)return out;
+  out.push(node.id);connectedIds(node.left,out);connectedIds(node.right,out);return out;
+}
+function addProcess(work,id){
+  const key=String(id);
+  const pid=work.nextPid++;
+  const endpoint="ipc:///tmp/osca68-sim/w"+(work.nextEndpoint++)+".sock";
+  work.processes[key]={id:id,pid:pid,endpoint:endpoint,status:"running",dict:{}};
+  return work.processes[key];
+}
+function pushFrame(list,work,title,description,meta){
+  list.push({snapshot:clone(work),title:title,description:description,meta:meta||{}});
+}
+function newPlan(title,description){
+  stopAuto();
+  frames=[{snapshot:clone(model),title:"До операции",description:description||"Начальное состояние.",meta:{}}];
+  cursor=0;
+  return frames;
+}
+function packetFrame(list,work,title,description,from,to,kind,activeId){
+  pushFrame(list,work,title,description,{packet:{from:String(from),to:String(to),kind:kind||"message"},activeId:activeId});
+}
+function routeDown(list,work,path,type,desc){
+  if(!path||!path.length)return;
+  packetFrame(list,work,type+" · Controller → "+path[0],desc+" Контроллер отправляет сообщение корневому Worker.", "CTRL",path[0],"down",path[0]);
+  for(let i=1;i<path.length;i++)
+    packetFrame(list,work,type+" · "+path[i-1]+" → "+path[i],desc+" Промежуточный Worker проверяет position и пересылает запрос следующему дочернему процессу.",path[i-1],path[i],"down",path[i]);
+}
+function routeUp(list,work,path,type,desc){
+  if(!path||!path.length)return;
+  for(let i=path.length-1;i>=0;i--){
+    const to=i===0?"CTRL":path[i-1];
+    packetFrame(list,work,type+" · "+path[i]+" → "+to,desc+" Ответ поднимается к родителю через DEALER → ROUTER.",path[i],to,"up",path[i]);
+  }
+}
+function pushFail(list,work,text){
+  pushFrame(list,work,"Операция отклонена",text,{kind:"error"});
+}
+function connected(id,work){return !!route(work.root,id,[]);}
+function makeRequest(work,id,type,key,value){
+  const path=route(work.root,id,[]);
+  if(!path){
+    if(work.unavailable.indexOf(id)>=0)pushFail(plan,work,type==="ping"?"Узел недоступен: ping вернет 0.":"Узел недоступен: Controller пометил ID как unavailable.");
+    else pushFail(plan,work,"Узел с логическим ID "+id+" не найден.");
+    return;
+  }
+  const p=work.processes[String(id)];
+  if(!p||p.status!=="running"){pushFail(plan,work,"Путь существует, но процесс "+id+" уже не работает.");return;}
+  routeDown(plan,work,path,type.toUpperCase(),"Запрос "+type+" для узла "+id+".");
+  if(type==="set"){
+    p.dict[key]=value;
+    pushFrame(plan,work,"Worker "+id+" выполняет Set","Запись "+key+" = "+value+" в локальный std::map этого процесса.",{activeId:id,kind:"execute"});
+  }else if(type==="get"){
+    if(Object.prototype.hasOwnProperty.call(p.dict,key))
+      pushFrame(plan,work,"Worker "+id+" выполняет Get","Ключ "+key+" найден; значение "+p.dict[key]+" остается локальным для процесса.",{activeId:id,kind:"execute"});
+    else
+      pushFrame(plan,work,"Worker "+id+" выполняет Get","Ключ "+key+" отсутствует. Worker сформирует Result со статусом KeyNotFound.",{activeId:id,kind:"execute"});
+  }else{
+    pushFrame(plan,work,"Worker "+id+" отвечает на Ping","Узел доступен: Worker возвращает Pong.",{activeId:id,kind:"execute"});
+  }
+  routeUp(plan,work,path,type==="ping"?"PONG":"RESULT","Ответ от узла "+id+".");
+  const answer=type==="ping"?"Ok: 1":type==="set"?"Ok: "+id:"Ok: "+id+(Object.prototype.hasOwnProperty.call(p.dict,key)?" · "+key+" = "+p.dict[key]:" · '"+key+"' not found");
+  pushFrame(plan,work,"Контроллер получил ответ",answer,{kind:"success",activeId:id});
+}
+let plan=[];
+
+function planCreate(id){
+  if(!Number.isSafeInteger(id)){alert("ID должен быть целым числом.");return;}
+  if(find(model.root,id)||model.unavailable.indexOf(id)>=0){alert("Этот логический ID уже существует или зарезервирован после отказа.");return;}
+  plan=newPlan("Создание узла "+id,"Пошаговое построение дерева и запуск Worker.");
+  const work=clone(model);
+  let place;
+  if(!work.root){
+    place={parent:null,side:null};
+    pushFrame(plan,work,"Дерево пусто","Новый Worker станет корнем: его родитель — Controller.",{kind:"tree"});
+  }else{
+    place=insertionParent(work.root,function(nodeId,left,right,side,empty){
+      pushFrame(plan,work,"Выбор поддерева в узле "+nodeId,"Размеры: left = "+left+", right = "+right+". Выбрано "+(side==="left"?"левое":"правое")+" поддерево"+(left===right?" (при равенстве выбирается левое)":"")+". "+(empty?"Свободное место найдено.":"Спускаемся дальше."),{activeId:nodeId,kind:"decision"});
+    });
+  }
+  const parentPath=place.parent?route(work.root,place.parent.id,[]):[];
+  pushFrame(plan,work,"fork() → execve(worker)","Controller создает отдельный процесс. PID и IPC endpoint в этой странице являются условными.",{activeId:place.parent?place.parent.id:null,kind:"process"});
+  const proc=addProcess(work,id);
+  if(parentPath.length){
+    const parentId=parentPath[parentPath.length-1];
+    packetFrame(plan,work,"READY · "+id+" → "+parentId,"Новый Worker отправляет Ready родителю через DEALER.",id,parentId,"up",id);
+    for(let i=parentPath.length-1;i>=0;i--){
+      const from=parentPath[i],to=i===0?"CTRL":parentPath[i-1];
+      packetFrame(plan,work,"READY · "+from+" → "+to,"Промежуточный Worker передает подтверждение Ready дальше вверх.",from,to,"up",from);
+    }
+  }else{
+    packetFrame(plan,work,"READY · "+id+" → Controller","Корневой Worker отправляет подтверждение готовности контроллеру.",id,"CTRL","up",id);
+  }
+  const node={id:id,pid:proc.pid,endpoint:proc.endpoint,left:null,right:null};
+  if(!place.parent)work.root=node;else place.parent[place.side]=node;
+  pushFrame(plan,work,"Узел "+id+" добавлен","Контроллер записал логический ID, PID и endpoint в дерево. Родитель: "+(place.parent?place.parent.id:"Controller")+".",{activeId:id,kind:"success",select:id});
+  model=work;selectedId=id;finishPlan();
+}
+
+function planRemove(id){
+  plan=newPlan("Удаление узла "+id,"Будет выбран лист по алгоритму replacement() и перенесен на место удаляемого узла.");
+  const work=clone(model);
+  const target=find(work.root,id);
+  if(!target){
+    pushFail(plan,work,work.unavailable.indexOf(id)>=0?"Узел недоступен после аварийного завершения.":"Узел с таким ID не найден.");
+    finishPlan();return;
+  }
+  const targetPath=route(work.root,id,[]);
+  routeDown(plan,work,targetPath,"PING","Перед изменением структуры Controller проверяет доступность удаляемого узла.");
+  routeUp(plan,work,targetPath,"PONG","Удаляемый Worker доступен.");
+  let leaf=replacement(work.root,function(nodeId,left,right,side){
+    pushFrame(plan,work,"Поиск replacement(): узел "+nodeId,"Сравнение размеров: left = "+left+", right = "+right+". Переход в "+(side==="left"?"левое":"правое")+" поддерево"+(left===right?" (при равенстве — правое)":"")+" — выбирается более крупное поддерево.",{activeId:nodeId,kind:"decision"});
+  });
+  if(!leaf){pushFail(plan,work,"Дерево пусто.");finishPlan();return;}
+  const leafId=leaf.id;
+  const leafPath=route(work.root,leafId,[]);
+  pushFrame(plan,work,"Найден лист replacement = "+leafId,"Лист будет перемещен на место узла "+id+". Его PID и локальный словарь сохранятся.",{activeId:leafId,kind:"decision"});
+  if(leafId!==id){
+    const newLeafPath=targetPath.slice();newLeafPath[newLeafPath.length-1]=leafId;
+    if(JSON.stringify(leafPath)!==JSON.stringify(newLeafPath)){
+      routeDown(plan,work,leafPath,"REPARENT","Контроллер просит replacement сменить родительский endpoint на endpoint прежнего родителя удаляемого узла.");
+      pushFrame(plan,work,"Worker "+leafId+" переключает DEALER","Новый DEALER подключается к endpoint нового родителя. Подтверждение будет отправлено уже по новому соединению.",{activeId:leafId,kind:"process"});
+      routeUp(plan,work,newLeafPath,"ACK","ACK от replacement возвращается через нового родителя, затем поднимается к Controller.");
+    }
+    const childNodes=[target.left,target.right].filter(Boolean);
+    for(const child of childNodes){
+      if(child.id===leafId)continue;
+      const before=route(work.root,child.id,[]);
+      const after=newLeafPath.concat(child.id);
+      routeDown(plan,work,before,"REPARENT","Дочерний Worker "+child.id+" получает новый endpoint родителя: "+leafId+".");
+      pushFrame(plan,work,"Worker "+child.id+" переключает DEALER","Дочерний процесс подключается к endpoint replacement "+leafId+"; ACK пойдет через новый родительский процесс.",{activeId:child.id,kind:"process"});
+      routeUp(plan,work,after,"ACK","ACK от Worker "+child.id+" идет через replacement "+leafId+" и далее к Controller.");
+    }
+  }
+  routeDown(plan,work,targetPath,"STOP","Controller направляет Stop удаляемому Worker "+id+".");
+  pushFrame(plan,work,"Worker "+id+" завершает работу","Процесс получает Stop и штатно выходит. Controller делает waitpid/reap.",{activeId:id,kind:"process"});
+  work.processes[String(id)].status="stopped";
+  if(leafId===id){
+    detach(work,id);
+  }else{
+    const moved=detach(work,leafId);
+    const targetOwner=findOwner(work.root,id,null,null);
+    moved.left=targetOwner.node.left;
+    moved.right=targetOwner.node.right;
+    if(targetOwner.parent)targetOwner.parent[targetOwner.side]=moved;
+    else work.root=moved;
+    targetOwner.node.left=null;targetOwner.node.right=null;
+  }
+  pushFrame(plan,work,"Дерево перестроено","Узел "+id+" удален. На его место перемещен "+(leafId===id?"ничего — он уже был листом.":"лист "+leafId+"; потомки подключены к нему.") ,{activeId:leafId===id?null:leafId,kind:"success",select:leafId===id?null:leafId});
+  pushFrame(plan,work,"Контроллер завершил remove","Структура дерева обновлена, процессы оставшихся узлов продолжают работу.",{kind:"success"});
+  model=work;selectedId=leafId===id?null:leafId;finishPlan();
+}
+
+function planRequest(type,id,key,value){
+  plan=newPlan(type.toUpperCase()+" для узла "+id,"Проследите движение сообщения вниз к Worker и возврат ответа к Controller.");
+  const work=clone(model);
+  makeRequest(work,id,type,key,value);
+  model=work;selectedId=id;finishPlan();
+}
+
+function planKill(id){
+  plan=newPlan("Аварийное завершение Worker "+id,"Симуляция kill(pid, SIGKILL), обнаружения завершения и изоляции ветви.");
+  const work=clone(model);
+  const target=find(work.root,id);
+  if(!target){pushFail(plan,work,"Узел не найден в текущем дереве. Завершить его через контроллер нельзя.");finishPlan();return;}
+  const branchIds=connectedIds(target,[]);
+  const branch=detach(work,id);
+  work.orphans.push(branch);
+  work.processes[String(id)].status="dead";
+  for(const childId of branchIds){
+    if(childId!==id && work.processes[String(childId)] && work.processes[String(childId)].status==="running")
+      work.processes[String(childId)].status="orphaned";
+    if(work.unavailable.indexOf(childId)<0)work.unavailable.push(childId);
+  }
+  pushFrame(plan,work,"kill("+work.processes[String(id)].pid+", SIGKILL)","Контроллер принудительно завершает процесс. Worker не успевает отправить ACK или выполнить штатный Stop.",{kind:"signal",activeId:id});
+  pushFrame(plan,work,"waitpid(..., WNOHANG) обнаружил завершение","Processes::reap() собирает завершившийся процесс и удаляет его IPC-файл.",{kind:"process",activeId:id});
+  pushFrame(plan,work,"Controller изолирует ветвь "+id,"Вся ветвь исключена из логического дерева и помечена unavailable. Потомки: "+branchIds.filter(x=>x!==id).join(", ")+" — остаются запущенными, но больше не маршрутизируются.",{kind:"error",select:id});
+  pushFrame(plan,work,"Остальная часть дерева продолжает работать","Соседние ветви не затронуты. Запросы к ним по-прежнему проходят через Controller и корень.",{kind:"success"});
+  model=work;selectedId=id;finishPlan();
+}
+
+function finishPlan(){
+  cursor=0;
+  applyFrame(0);
+  render();
+}
+function applyFrame(index){
+  cursor=Math.max(0,Math.min(index,frames.length-1));
+  const frame=frames[cursor];
+  model=clone(frame.snapshot);
+  if(Object.prototype.hasOwnProperty.call(frame.meta,"select"))selectedId=frame.meta.select;
+  render();
+}
+function stepNext(){if(cursor<frames.length-1){applyFrame(cursor+1);}else stopAuto();}
+function stepPrev(){if(cursor>0){applyFrame(cursor-1);}else stopAuto();}
+function stopAuto(){if(timer){clearInterval(timer);timer=null;}playing=false;}
+function toggleAuto(){
+  if(playing){stopAuto();render();return;}
+  if(cursor>=frames.length-1)return;
+  playing=true;
+  timer=setInterval(function(){if(cursor>=frames.length-1){stopAuto();render();return;}stepNext();},speed);
+  render();
+}
+function clearTimeline(){stopAuto();frames=[];cursor=0;}
+function resetAll(){clearTimeline();model=freshModel();selectedId=null;render();}
+function seedExample(){
+  clearTimeline();model=freshModel();
+  [10,20,30,40,50,60,70].forEach(function(id){addProcess(model,id);insertNode(model,id);});
+  model.processes["30"].dict={"alpha":42,"count":7};
+  model.processes["50"].dict={"ready":1};
+  selectedId=30;render();
+}
+
+function parseCommand(raw){
+  const args=raw.trim().split(/\s+/).filter(Boolean);
+  if(!args.length)return;
+  const cmd=args[0];
+  if(cmd==="create" && args.length===2 && /^-?\d+$/.test(args[1]))return planCreate(Number(args[1]));
+  if(cmd==="remove" && args.length===2 && /^-?\d+$/.test(args[1]))return planRemove(Number(args[1]));
+  if(cmd==="ping" && args.length===2 && /^-?\d+$/.test(args[1]))return planRequest("ping",Number(args[1]));
+  if(cmd==="exec" && (args.length===3||args.length===4) && /^-?\d+$/.test(args[1]) && /^[A-Za-z0-9]+$/.test(args[2])){
+    if(args.length===3)return planRequest("get",Number(args[1]),args[2]);
+    if(!/^-?\d+$/.test(args[3])){alert("Значение словаря должно быть целым числом.");return;}
+    return planRequest("set",Number(args[1]),args[2],Number(args[3]));
+  }
+  alert("Неизвестная команда или неверный формат. Используйте create/remove/ping/exec.");
+}
+function connectedSet(){return new Set(connectedIds(model.root,[]));}
+function processCounts(){
+  const statuses=Object.values(model.processes);
+  return {connected:connectedIds(model.root,[]).length,alive:statuses.filter(p=>p.status==="running"||p.status==="orphaned").length,orphaned:statuses.filter(p=>p.status==="orphaned").length};
+}
+function escapeHtml(value){return String(value).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+
+function renderTree(){
+  const svg=$("treeSvg");
+  const root=model.root;
+  const positions=new Map();let index=0,maxDepth=0,orphanDepth=0;
+  function walk(node,depth){
+    if(!node)return;
+    maxDepth=Math.max(maxDepth,depth);
+    walk(node.left,depth+1);
+    positions.set(node.id,{x:100+index*155,y:128+depth*145,depth:depth});
+    index++;
+    walk(node.right,depth+1);
+  }
+  walk(root,0);
+  const liveCount=index;
+  const orphanBaseY=128+(maxDepth+1)*145+115;
+  (model.orphans||[]).forEach(function(orphan,groupIndex){
+    const groupStart=index;
+    function walkOrphan(node,depth){
+      if(!node)return;
+      orphanDepth=Math.max(orphanDepth,depth);
+      walkOrphan(node.left,depth+1);
+      positions.set(node.id,{x:100+index*155,y:orphanBaseY+depth*145,depth:depth});
+      index++;
+      walkOrphan(node.right,depth+1);
+    }
+    walkOrphan(orphan,0);
+    index+=1;
+  });
+  if(!root && !(model.orphans||[]).length){
+    svg.setAttribute("viewBox","0 0 900 460");svg.setAttribute("width","900");svg.setAttribute("height","460");
+    svg.innerHTML='<text x="450" y="210" text-anchor="middle" fill="#8c9db7" font-size="15">Вычислительные узлы пока не созданы</text><text x="450" y="238" text-anchor="middle" fill="#62748f" font-size="11">Выполните create id или загрузите пример</text>';
+    return;
+  }
+  const width=Math.max(900,100+Math.max(0,index-1)*155+100);
+  const height=Math.max(460,(model.orphans||[]).length?orphanBaseY+orphanDepth*145+100:128+maxDepth*145+105);
+  svg.setAttribute("viewBox","0 0 "+width+" "+height);svg.setAttribute("width",width);svg.setAttribute("height",height);
+  let out='';
+  const frame=frames[cursor], packet=frame&&frame.meta.packet, focus=frame&&frame.meta.activeId;
+  const ctrl=root?positions.get(root.id):null;
+  const controllerX=ctrl?ctrl.x:width/2;
+  out+='<g class="controller"><rect x="'+(controllerX-62)+'" y="15" width="124" height="34"></rect><text x="'+controllerX+'" y="36" text-anchor="middle">CONTROLLER</text></g>';
+  if(root)out+='<path class="edge '+(packet&&(packet.from==="CTRL"||packet.to==="CTRL")?"active":"")+'" d="M '+controllerX+' 49 L '+controllerX+' '+(ctrl.y-40)+'"></path>';
+  function edges(node,orphan){
+    if(!node)return;
+    const a=positions.get(node.id);
+    ["left","right"].forEach(function(side){
+      const child=node[side];if(!child)return;
+      const b=positions.get(child.id);
+      const active=packet&&((packet.from===String(node.id)&&packet.to===String(child.id))||(packet.to===String(node.id)&&packet.from===String(child.id)));
+      const mid=(a.y+b.y)/2;
+      out+='<path class="edge '+(orphan?'orphan-edge ':'')+(active?'active':'')+'" d="M '+a.x+' '+(a.y+38)+' C '+a.x+' '+mid+' '+b.x+' '+mid+' '+b.x+' '+(b.y-38)+'"></path>';
+      out+='<text class="edge-label" x="'+((a.x+b.x)/2+(side==="left"?-15:15))+'" y="'+(mid-6)+'" text-anchor="middle">'+(side==="left"?"L":"R")+'</text>';
+      edges(child,orphan);
+    });
+  }
+  if(root)edges(root,false);
+  (model.orphans||[]).forEach(function(orphan,i){
+    const p=positions.get(orphan.id);
+    out+='<text x="'+p.x+'" y="'+(orphanBaseY-42)+'" text-anchor="middle" fill="#c5a16c" font-size="10" letter-spacing="2">ISOLATED · НЕДОСТУПНАЯ ВЕТВЬ</text>';
+    edges(orphan,true);
+  });
+  function nodes(node){
+    if(!node)return;
+    const p=positions.get(node.id),proc=model.processes[String(node.id)]||{},status=proc.status||"running";
+    const cls=["node",selectedId===node.id?"selected":"",focus===node.id?"focus":"",status==="orphaned"?"orphan":"",status==="dead"?"dead":""].filter(Boolean).join(" ");
+    const indicator=status==="running"?"#69d5a3":status==="dead"?"#f17883":"#f1bd69";
+    out+='<g class="'+cls+'" data-node="'+node.id+'" tabindex="0" role="button" aria-label="Узел '+node.id+'">';
+    out+='<rect x="'+(p.x-57)+'" y="'+(p.y-37)+'" width="114" height="74"></rect>';
+    out+='<circle class="indicator" cx="'+(p.x-42)+'" cy="'+(p.y-20)+'" r="4" style="fill:'+indicator+'"></circle>';
+    out+='<text class="node-id" x="'+p.x+'" y="'+(p.y+1)+'" text-anchor="middle">ID '+node.id+'</text>';
+    out+='<text class="node-pid" x="'+p.x+'" y="'+(p.y+17)+'" text-anchor="middle">PID '+proc.pid+'</text>';
+    out+='<text class="node-state" x="'+p.x+'" y="'+(p.y+29)+'" text-anchor="middle">'+(status==="running"?"WORKER · READY":status.toUpperCase())+'</text></g>';
+    nodes(node.left);nodes(node.right);
+  }
+  if(root)nodes(root);
+  (model.orphans||[]).forEach(nodes);
+  if(packet){
+    const a=packet.from==="CTRL"?{x:controllerX,y:49}:positions.get(Number(packet.from));
+    const b=packet.to==="CTRL"?{x:controllerX,y:49}:positions.get(Number(packet.to));
+    if(a&&b){
+      const ay=packet.from==="CTRL"?49:a.y;
+      const by=packet.to==="CTRL"?49:b.y;
+      out+='<circle class="packet" cx="'+((a.x+b.x)/2)+'" cy="'+((ay+by)/2)+'" r="7"></circle>';
+    }
+  }
+  svg.innerHTML=out;
+}
+function renderInspector(){
+  const p=selectedId===null?null:model.processes[String(selectedId)];
+  let node=selectedId===null?null:find(model.root,selectedId);
+  let orphanRoot=null;
+  if(!node && selectedId!==null){
+    for(const branch of (model.orphans||[])){
+      node=find(branch,selectedId);
+      if(node){orphanRoot=branch;break;}
+    }
+  }
+  const box=$("inspector");
+  if(!p){box.innerHTML='<div class="empty-detail">Выберите узел на схеме или в таблице процессов.</div>';return;}
+  const cls=p.status;
+  const parentInfo=node?(orphanRoot?findParent(orphanRoot,node.id):findParent(model.root,node.id)):null;
+  const parentText=!node?"—":parentInfo?String(parentInfo.id):(orphanRoot?"Потеряна связь":"Controller");
+  const children=node?[node.left?node.left.id:"—",node.right?node.right.id:"—"].join(" / "):"—";
+  let dict=Object.entries(p.dict||{}).map(([k,v])=>'<div class="dict-row"><span>'+escapeHtml(k)+'</span><b>'+escapeHtml(v)+'</b></div>').join("");
+  if(!dict)dict='<div class="helper">Локальный словарь пуст.</div>';
+  box.innerHTML='<div class="selected-title"><strong>Worker '+p.id+'</strong><span class="state '+cls+'">'+stateNames[cls]+'</span></div>'+
+    '<div class="detail-grid"><div class="detail"><span>Логический ID</span><b>'+p.id+'</b></div><div class="detail"><span>PID · условный</span><b>'+p.pid+'</b></div>'+
+    '<div class="detail"><span>Родитель</span><b>'+parentText+'</b></div><div class="detail"><span>Дети L / R</span><b>'+children+'</b></div>'+
+    '<div class="detail" style="grid-column:1/-1"><span>ZeroMQ IPC endpoint</span><b>'+escapeHtml(p.endpoint)+'</b></div></div>'+
+    '<div class="actions"><button class="btn small" id="removeSelected" '+(!node||orphanRoot?'disabled':'')+'>remove '+p.id+'</button><button class="btn small danger" id="killSelectedInline" '+(!node||orphanRoot?'disabled':'')+'>SIGKILL</button></div>'+
+    '<div class="dict"><div class="section-label" style="margin-bottom:5px">Локальный словарь · '+Object.keys(p.dict||{}).length+' ключей</div>'+dict+'</div>';
+}
+function findParent(root,id,parent){
+  if(!root)return null;
+  if(root.id===id)return parent;
+  return findParent(root.left,id,root)||findParent(root.right,id,root);
+}
+function renderEvents(){
+  const box=$("eventList");
+  if(!frames.length){box.innerHTML='<div class="empty-detail">Здесь появятся шаги доставки запроса, ответов и изменения топологии.</div>';return;}
+  const start=Math.max(0,cursor-5),end=Math.min(frames.length,cursor+4);
+  box.innerHTML=frames.slice(start,end).map(function(f,i){
+    const n=start+i;
+    const kind=f.meta.kind||"event";
+    return '<div class="event '+(n===cursor?"active":"")+'" data-frame="'+n+'"><span class="num">'+String(n).padStart(2,"0")+'</span><div class="event-text"><div class="event-kind">'+escapeHtml(kind)+'</div>'+escapeHtml(f.title)+'<div style="color:#778aa6;margin-top:2px">'+escapeHtml(f.description)+'</div></div></div>';
+  }).join("");
+}
+function renderProcesses(){
+  const body=$("processRows"),items=Object.values(model.processes).sort((a,b)=>a.id-b.id);
+  $("processSummary").textContent=items.length+" процессов в истории";
+  if(!items.length){body.innerHTML='<tr><td colspan="5" class="table-empty">Вычислительные процессы еще не созданы.</td></tr>';return;}
+  body.innerHTML=items.map(function(p){
+    const active=selectedId===p.id?"active-row":"";
+    return '<tr class="'+active+'" data-process="'+p.id+'"><td class="mono">'+p.id+'</td><td class="mono">'+p.pid+'</td><td><span class="status-text '+p.status+'">'+stateNames[p.status]+'</span></td><td class="mono">'+escapeHtml(p.endpoint)+'</td><td>'+Object.keys(p.dict||{}).length+'</td></tr>';
+  }).join("");
+}
+function render(){
+  const c=processCounts();
+  $("metricNodes").textContent=c.connected;
+  $("metricAlive").textContent=c.alive;
+  $("metricOrphans").textContent=c.orphaned;
+  renderTree();renderInspector();renderEvents();renderProcesses();
+  const f=frames[cursor];
+  $("stepTitle").textContent=f?f.title:"Ожидание команды";
+  $("stepDescription").textContent=f?f.description:"Добавьте узел или загрузите демонстрационную структуру.";
+  $("prevBtn").disabled=!frames.length||cursor===0;
+  $("nextBtn").disabled=!frames.length||cursor>=frames.length-1;
+  $("playBtn").disabled=!frames.length||cursor>=frames.length-1;
+  $("playBtn").textContent=playing?"Ⅱ Пауза":"▶ Авто";
+  $("killSelected").disabled=!(selectedId!==null&&find(model.root,selectedId));
+}
+function startCommand(raw){
+  if(frames.length&&cursor<frames.length-1){alert("Сначала завершите текущую последовательность шагов или нажмите «Сброс».");return;}
+  const before=frames.length?frames[frames.length-1].snapshot:null;
+  if(before)model=clone(before);
+  parseCommand(raw);
+}
+function selectNode(id){selectedId=Number(id);render();}
+document.addEventListener("click",function(e){
+  const node=e.target.closest("[data-node]");
+  if(node){selectNode(node.getAttribute("data-node"));return;}
+  const row=e.target.closest("[data-process]");
+  if(row){selectNode(row.getAttribute("data-process"));return;}
+  const frame=e.target.closest("[data-frame]");
+  if(frame){stopAuto();applyFrame(Number(frame.getAttribute("data-frame")));return;}
+  const chip=e.target.closest("[data-command]");
+  if(chip){$("commandInput").value=chip.getAttribute("data-command");$("commandInput").focus();return;}
+  const action=e.target.closest("[data-action]");
+  if(action&&action.dataset.action==="demo"){seedExample();}
+});
+$("commandForm").addEventListener("submit",function(e){e.preventDefault();const value=$("commandInput").value;startCommand(value);});
+$("prevBtn").addEventListener("click",stepPrev);
+$("nextBtn").addEventListener("click",stepNext);
+$("playBtn").addEventListener("click",toggleAuto);
+$("resetBtn").addEventListener("click",resetAll);
+$("demoBtn").addEventListener("click",seedExample);
+$("killSelected").addEventListener("click",function(){if(selectedId!==null)planKill(selectedId);});
+$("killSelected").addEventListener("dblclick",function(){});
+document.addEventListener("click",function(e){
+  if(e.target&&e.target.id==="removeSelected"&&selectedId!==null)planRemove(selectedId);
+  if(e.target&&e.target.id==="killSelectedInline"&&selectedId!==null)planKill(selectedId);
+});
+window.addEventListener("keydown",function(e){
+  if(e.target.tagName==="INPUT")return;
+  if(e.key==="ArrowRight")stepNext();
+  if(e.key==="ArrowLeft")stepPrev();
+  if(e.key===" "&&frames.length){e.preventDefault();toggleAuto();}
+});
+window.oscaDemo={load:seedExample};
+render();
 })();
 </script>
-</body></html>
+
+<div style="display:none"><button data-action="demo">demo</button></div>
+</body>
+</html>

@@ -1,29 +1,49 @@
-# Визуализатор распределенной системы Worker
+# Process Tree Simulator
 
-Откройте `index.html` в браузере. Сборка, установка зависимостей и сервер не требуются.
+Browser-only interactive model for ОСиАК laboratory works 6–8, variant 41.
 
-## Возможности
+## Run
 
-- визуализация логического дерева Worker;
-- создание узлов с выбором родителя по размеру поддеревьев;
-- штатное удаление узла с перемещением листа и обновлением логических связей;
-- проверка доступности `ping id`;
-- локальные словари через `exec id key [value]`;
-- имитация аварийного завершения `kill id` и недоступности поддерева;
-- отображение маршрута запроса и его продвижения по дереву;
-- инспектор PID, родителя, потомков, IPC endpoint и словаря.
+Open `index.html` in a browser. The page has no build step and no external dependencies.
 
-## Команды
+Alternatively, from this directory run:
 
-```text
-create id
-remove id
-ping id
-exec id key
-exec id key value
-kill id
+```bash
+python3 -m http.server 8000
 ```
 
-## Важно
+Then open <http://localhost:8000>.
 
-Это интерактивная браузерная модель алгоритмов и поведения, а не запуск исходной программы. Она не создает реальные процессы ОС, сокеты ZeroMQ или IPC endpoints. PID и адреса в интерфейсе условные.
+## What can be explored
+
+- Create Worker processes and watch the tree insertion algorithm.
+- Remove nodes and follow the `replacement()` leaf selection, `Reparent`, `Ack`, and `Stop` messages.
+- Send `ping`, dictionary `Get`, and dictionary `Set` requests; follow messages down the tree and responses back up.
+- Send a simulated `SIGKILL` to a selected Worker and inspect the isolated branch.
+- Compare logical IDs with process PIDs, inspect IPC endpoint labels, process states, and each Worker's local dictionary.
+- Step through an operation one event at a time or play the timeline automatically.
+
+## Commands
+
+| Command | Meaning |
+| --- | --- |
+| `create <id>` | Create a Worker |
+| `remove <id>` | Remove a Worker |
+| `ping <id>` | Check availability |
+| `exec <id> <key> <value>` | Set a local dictionary value |
+| `exec <id> <key>` | Get a local dictionary value |
+
+Keys follow the alphanumeric restriction in `src/command.cpp).
+
+## Rules modeled
+
+- Insertion compares subtree sizes at each node; it descends into the smaller subtree and chooses the left subtree on a tie.
+- Removal chooses a leaf by descending into the larger subtree; it chooses the right subtree on a tie. That leaf is moved into the removed node's position, preserving the leaf Worker's identity and local dictionary.
+- When a Worker is killed, its whole branch is detached from the controller's logical tree. The killed process is marked terminated; its descendants remain alive but become unreachable through the controller. Other branches remain routable.
+- A reparented Worker sends its acknowledgement through its **new** parent connection.
+
+These rules follow the implementation in `src/tree.cpp`, `src/controller.cpp`, and `src/worker.cpp`.
+
+## Simulation boundary
+
+This is an explanatory frontend, not a process emulator. PIDs and `ipc://` endpoint names are illustrative. It does not execute `fork()`, `execve()`, `kill()`, `waitpid()`, or ZeroMQ operations. Process and message state is simulated entirely in browser memory.
